@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GBM Delta LULC Mapping — Research Notes</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #fff;
+    color: #111;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 17px;
+    line-height: 1.75;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  a { color: #111; }
+  a:hover { color: #555; }
+
+  /* HEADER */
+  header {
+    border-bottom: 2px solid #111;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: bold;
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+  }
+
+  .meta {
+    font-family: monospace;
+    font-size: 13px;
+    color: #555;
+  }
+
+  .meta span { margin-right: 1.5rem; }
+
+  /* NAV */
+  nav {
+    margin-bottom: 3rem;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  nav a {
+    margin-right: 1rem;
+    color: #555;
+    text-decoration: none;
+  }
+
+  nav a:hover { text-decoration: underline; color: #111; }
+
+  /* TOC */
+  .toc {
+    border: 1px solid #ccc;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 3rem;
+    font-size: 15px;
+  }
+
+  .toc h2 {
+    font-size: 13px;
+    font-family: monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+    color: #555;
+    font-weight: normal;
+  }
+
+  .toc ol {
+    padding-left: 1.25rem;
+  }
+
+  .toc li { margin-bottom: 0.25rem; }
+  .toc a { color: #111; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* SECTIONS */
+  section {
+    margin-bottom: 3.5rem;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid #ddd;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: bold;
+    margin-top: 1.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  p { margin-bottom: 1rem; }
+
+  ul, ol {
+    padding-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  li { margin-bottom: 0.3rem; }
+
+  /* CALLOUTS */
+  .note {
+    border-left: 3px solid #111;
+    padding: 0.75rem 1rem;
+    margin: 1.5rem 0;
+    font-size: 15px;
+    background: #f9f9f9;
+  }
+
+  .note.warn { border-left-color: #888; }
+  .note.bad  { border-left-color: #999; }
+
+  .note strong { font-style: normal; }
+
+  /* CODE */
+  pre, code {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+  }
+
+  code {
+    background: #f2f2f2;
+    padding: 1px 5px;
+    border-radius: 2px;
+  }
+
+  pre {
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 1.25rem 0;
+    line-height: 1.6;
+  }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 1.25rem 0;
+  }
+
+  th {
+    text-align: left;
+    border-bottom: 2px solid #111;
+    padding: 0.4rem 0.75rem;
+    font-family: monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e0e0e0;
+    vertical-align: top;
+  }
+
+  td:first-child { font-family: monospace; font-size: 13px; }
+
+  tr:last-child td { border-bottom: none; }
+
+  /* TAGS */
+  .label {
+    font-family: monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid #bbb;
+    padding: 1px 6px;
+    border-radius: 2px;
+    color: #555;
+    margin-right: 6px;
+  }
+
+  .label.fail { border-color: #888; color: #444; }
+  .label.ok   { border-color: #444; color: #222; }
+
+  /* STEP LIST */
+  .steps { counter-reset: step; padding: 0; list-style: none; }
+  .steps li {
+    counter-increment: step;
+    padding: 1rem 0 1rem 0;
+    border-bottom: 1px solid #e0e0e0;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0 1rem;
+  }
+  .steps li::before {
+    content: counter(step);
+    font-family: monospace;
+    font-size: 13px;
+    color: #888;
+    padding-top: 1px;
+  }
+  .steps li strong { display: block; margin-bottom: 0.2rem; }
+
+  /* BAND GRID */
+  .bands {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin: 1rem 0; font-family: monospace; font-size: 12px;
+  }
+  .band {
+    border: 1px solid #ccc;
+    padding: 2px 8px;
+    border-radius: 2px;
+    color: #444;
+  }
+
+  /* CLASS LIST */
+  .classes { list-style: none; padding: 0; }
+  .classes li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 3px 0; font-size: 15px;
+  }
+  .dot { width: 12px; height: 12px; display: inline-block; flex-shrink: 0; }
+
+  /* FOOTER */
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #ccc;
+    font-family: monospace;
+    font-size: 12px;
+    color: #888;
+  }
+
+  footer a { color: #888; }
+  footer a:hover { color: #111; }
+
+  @media (max-width: 480px) {
+    body { padding: 2rem 1.25rem 4rem; }
+    header h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GBM Delta Land Use / Land Cover Mapping<br>— A Research Journal</h1>
+  <div class="meta">
+    <span>2024–2025</span>
+    <span>Sentinel-2 + SAR</span>
+    <span>Google Earth Engine</span>
+    <span>7 classes · 20m</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#background">Background</a>
+  <a href="#why-hard">Why it's hard</a>
+  <a href="#journey">What failed</a>
+  <a href="#approach">Approach</a>
+  <a href="#features">Features</a>
+  <a href="#pipeline">Pipeline</a>
+  <a href="#training">Training data</a>
+  <a href="#lessons">Lessons</a>
+</nav>
+
+<div class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#background">Background</a></li>
+    <li><a href="#why-hard">Why the GBM Delta is hard to classify</a></li>
+    <li><a href="#journey">What failed, and what each failure taught us</a></li>
+    <li><a href="#approach">The approach we landed on</a></li>
+    <li><a href="#features">Feature engineering</a></li>
+    <li><a href="#pipeline">Technical pipeline</a></li>
+    <li><a href="#training">Building the training dataset</a></li>
+    <li><a href="#lessons">Summary of lessons</a></li>
+  </ol>
+</div>
+
+
+<!-- 1. BACKGROUND -->
+<section id="background">
+  <h2>1. Background</h2>
+  <p>This document records the process of mapping Land Use and Land Cover (LULC) across the Ganges-Brahmaputra-Meghna (GBM) Delta using Google Earth Engine. It covers what we tried, what broke, why it broke, and the decisions that eventually produced a working result.</p>
+  <p>This is not a polished methods section. It's meant to be read by someone who is about to do something similar, so they can skip the mistakes we made.</p>
+
+  <p><strong>Study area:</strong> GBM Delta, spanning the Sundarbans mangrove region, coastal Bangladesh, and the tidal floodplains of West Bengal.</p>
+
+  <p><strong>Classes mapped:</strong></p>
+  <ul class="classes">
+    <li><span class="dot" style="background:#FF0000"></span> Builtup / Urban</li>
+    <li><span class="dot" style="background:#004D00"></span> Mangrove</li>
+    <li><span class="dot" style="background:#228B22"></span> Tree Cover</li>
+    <li><span class="dot" style="background:#FFFF00; border: 1px solid #ccc;"></span> Cropland</li>
+    <li><span class="dot" style="background:#C2956C"></span> Mudflat</li>
+    <li><span class="dot" style="background:#0000FF"></span> River / Open Water</li>
+    <li><span class="dot" style="background:#00CED1"></span> Aquaculture</li>
+  </ul>
+</section>
+
+
+<!-- 2. WHY HARD -->
+<section id="why-hard">
+  <h2>2. Why the GBM Delta is hard to classify</h2>
+
+  <p>Supervised classification sounds simple: show the model examples of each class, let it learn, classify the rest. This works well in many landscapes. It does not work well here without extra effort, for several reasons.</p>
+
+  <h3>Spectral overlap between classes</h3>
+  <p>The delta has several class pairs that look nearly identical in standard RGB + NIR imagery:</p>
+  <ul>
+    <li><strong>Mangrove vs. tree cover.</strong> Both are dense green canopy. NDVI values are nearly identical in the dry season. You need SAR backscatter and red-edge response to separate them.</li>
+    <li><strong>Aquaculture vs. cropland.</strong> Both appear as rectangular grey-green patches. The only real difference is standing water, which changes seasonally.</li>
+    <li><strong>Mudflat vs. shallow water.</strong> Exposed tidal flats and river channels have overlapping spectral signatures, especially at the tidal margins.</li>
+    <li><strong>Builtup in mangrove.</strong> Bleached sand, boat roofs, and reflective water surfaces inside the Sundarbans get classified as urban without spatial context.</li>
+  </ul>
+
+  <h3>Seasonal change</h3>
+  <p>The delta follows a strong monsoon calendar. Rice paddies are green in June-October, bare in November-February. Aquaculture ponds stay wet year-round. A single dry-season image cannot reliably separate these. The model needs to see multiple seasons to understand which patches change and which don't.</p>
+</section>
+
+
+<!-- 3. JOURNEY / FAILURES -->
+<section id="journey">
+  <h2>3. What failed, and what each failure taught us</h2>
+  <p>This project went through five major versions. The early ones were wrong in instructive ways.</p>
+
+  <h3><span class="label ok">v0</span> Basic Random Forest on a single image</h3>
+  <p>First attempt: Random Forest on a single dry-season Sentinel-2 composite with RGB + NIR + SWIR + NDVI. It ran, it produced a map, overall accuracy looked fine at around 72%. But mangrove recall was around 40%. Aquaculture was largely merged with cropland. There were builtup blobs deep in the Sundarbans.</p>
+  <div class="note">
+    <strong>Lesson:</strong> High overall accuracy hides class-level failures. A 72% overall accuracy with 40% mangrove recall is a useless map for the class you care about most.
+  </div>
+
+  <h3><span class="label fail">v1</span> More training polygons made it worse</h3>
+  <p>Response to low accuracy: get more training data. Went from ~50 polygons to nearly 2,000 across all classes. Accuracy dropped. The reason: the polygons were drawn quickly, many were at patch edges (capturing mixed pixels), and the distribution across classes was uneven. More noisy data is worse than less clean data.</p>
+  <div class="note warn">
+    <strong>Lesson:</strong> Label noise is more damaging than small sample size. 200 carefully drawn interior pixels beats 2,000 edge pixels.
+  </div>
+
+  <h3><span class="label fail">v2</span> Adding SVM performed worse than RF alone</h3>
+  <p>Assumption: the algorithm was the problem. Added SVM alongside RF. SVM performed badly — worse than RF in most class comparisons. SVM is sensitive to feature scaling and doesn't handle the mixed spectral environment of the delta well without substantial hyperparameter tuning. Also added GTB but configured it wrong; it didn't contribute anything useful.</p>
+  <div class="note warn">
+    <strong>Lesson:</strong> More algorithms is not better. SVM needs careful kernel selection and normalized features. The bottleneck was features and training data, not the classifier.
+  </div>
+
+  <h3><span class="label fail">v3</span> Everything started timing out in GEE</h3>
+  <p>Added GLCM texture features, multi-season composites, and a probability-mode ensemble in one script. GEE started timing out on every run. The script had 15+ <code>print()</code> statements (each is a separate API call), was recomputing the 4-season composite from scratch every time it ran, and was running classification before the composite finished computing.</p>
+  <div class="note warn">
+    <strong>Lesson:</strong> GEE is not a local machine. Computation is lazy and server-side. You cannot recompute a 4-season multi-band composite on every run. Export it once as an asset, load it from there.
+  </div>
+
+  <h3><span class="label ok">v4</span> Stopped adding things, started understanding the problem</h3>
+  <p>Instead of adding more features, we asked a simpler question: what physical property actually separates each confused class pair? This produced the current feature set — not a kitchen sink, but a targeted set where each feature earns its place by solving a specific confusion. MVI for mangroves. NDWI temporal variance for aquaculture. SAR VH/VV ratio for mangrove vs. tree cover.</p>
+  <div class="note">
+    <strong>Lesson:</strong> Feature engineering is the real work. The classifier is the last 10% of the problem.
+  </div>
+
+  <h3><span class="label ok">v5</span> Asset-based pipeline with targeted features (current)</h3>
+  <p>Exports the composite once as a GEE asset, loads it on subsequent runs. Uses stratified sampling for class balance. Adds post-classification spatial rules using SRTM elevation and JRC Global Surface Water to enforce geographic logic the model can't learn from pixels alone. This version works without timeouts and iterates quickly.</p>
+</section>
+
+
+<!-- 4. APPROACH -->
+<section id="approach">
+  <h2>4. The approach we landed on</h2>
+
+  <h3>Four seasons instead of one</h3>
+  <p>We compute four Sentinel-2 composites: dry (December–February), pre-monsoon (March–May), monsoon (June–October), post-monsoon (November). Each uses median pixel compositing after cloud masking. The four composites are merged into a single multi-band image along with derived indices and temporal statistics.</p>
+  <p>The reason: a single image gives the classifier spectral information at one moment in time. Four seasons give it behavioral information. A patch that is green in June and bare in December is almost certainly cropland. A patch that stays water-logged all year is probably aquaculture. The model can learn these patterns; it cannot learn them from one image.</p>
+
+  <h3>Export to asset before classifying</h3>
+  <p>The composite is exported to a GEE Asset once and loaded from there on every subsequent run. This matters because GEE executes lazily — when you run <code>classify()</code> on a composite, it recomputes the composite first. With a 4-season, 35-band image, that computation takes minutes every time. Exporting once means loading a precomputed image in milliseconds.</p>
+
+  <h3>RF + GTB ensemble</h3>
+  <p>Random Forest is the base classifier. It's robust to noisy features, handles class imbalance reasonably, and is fast. Its weakness is complex non-linear decision boundaries. Gradient Tree Boost builds trees sequentially, each correcting the previous model's errors. For the cropland/aquaculture boundary specifically, GTB catches cases RF misses. The ensemble is simple: where both agree, use that class. Where they disagree, defer to RF. Neither model alone is optimal; the combination is better than either individually.</p>
+
+  <h3>Post-classification spatial rules</h3>
+  <p>The classifier only sees pixel values. It does not know that mangroves only exist in tidal zones, or that rivers shouldn't have high NDVI. After classification, we apply rule-based corrections using external datasets:</p>
+  <ul>
+    <li>Mangrove pixels outside the tidal zone (defined by SRTM elevation &lt; 5m and JRC permanent water proximity) are reclassified as tree cover.</li>
+    <li>Aquaculture pixels with low seasonal NDWI mean are reclassified as cropland.</li>
+    <li>River pixels with high NDVI (&gt; 0.2) are reclassified as cropland.</li>
+    <li>Tree cover pixels inside the tidal zone with high MVI are reclassified as mangrove.</li>
+  </ul>
+</section>
+
+
+<!-- 5. FEATURES -->
+<section id="features">
+  <h2>5. Feature engineering</h2>
+  <p>The full composite has approximately 35 bands. Every band was added to solve a specific problem. Below is the list and the reasoning.</p>
+
+  <h3>Optical bands (per season)</h3>
+  <div class="bands">
+    <span class="band">B2 Blue</span>
+    <span class="band">B3 Green</span>
+    <span class="band">B4 Red</span>
+    <span class="band">B5 Red Edge 1</span>
+    <span class="band">B6 Red Edge 2</span>
+    <span class="band">B8 NIR</span>
+    <span class="band">B8A NIR Narrow</span>
+    <span class="band">B11 SWIR1</span>
+    <span class="band">B12 SWIR2</span>
+  </div>
+
+  <h3>Spectral indices</h3>
+  <div class="bands">
+    <span class="band">NDVI</span>
+    <span class="band">MNDWI</span>
+    <span class="band">NDWI</span>
+    <span class="band">NDBI</span>
+    <span class="band">LSWI</span>
+    <span class="band">EVI</span>
+    <span class="band">SAVI</span>
+    <span class="band">BSI</span>
+    <span class="band">MVI</span>
+    <span class="band">CMRI</span>
+    <span class="band">RE_NDVI</span>
+    <span class="band">RE_CHL</span>
+  </div>
+
+  <h3>Temporal statistics (across seasons)</h3>
+  <div class="bands">
+    <span class="band">NDWI_STD</span>
+    <span class="band">NDWI_MEAN</span>
+    <span class="band">NDWI_CV</span>
+    <span class="band">NDVI_STD</span>
+    <span class="band">NDVI_SEASONALITY</span>
+    <span class="band">MVI_MEAN</span>
+    <span class="band">MVI_STD</span>
+  </div>
+
+  <h3>SAR (Sentinel-1)</h3>
+  <div class="bands">
+    <span class="band">VV dry</span>
+    <span class="band">VH dry</span>
+    <span class="band">VV monsoon</span>
+    <span class="band">VH monsoon</span>
+    <span class="band">VH/VV ratio</span>
+    <span class="band">SAR change</span>
+  </div>
+
+  <h3>Why each key feature was added</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Confusion it resolves</th>
+        <th>Physical basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>MVI</td>
+        <td>Mangrove vs. tree cover</td>
+        <td>Mangrove Vegetation Index is elevated over waterlogged saline soil. Peaks in mangrove, lower in inland forest.</td>
+      </tr>
+      <tr>
+        <td>NDWI_STD</td>
+        <td>Aquaculture vs. cropland</td>
+        <td>Ponds hold water year-round (low NDWI variance). Crops dry out in winter (high variance).</td>
+      </tr>
+      <tr>
+        <td>VH/VV ratio</td>
+        <td>Mangrove vs. tree cover</td>
+        <td>Mangrove prop roots create double-bounce SAR backscatter, raising VH relative to VV compared to inland forest.</td>
+      </tr>
+      <tr>
+        <td>NDVI_SEASONALITY</td>
+        <td>Cropland vs. evergreen classes</td>
+        <td>Monsoon NDVI minus dry NDVI. Large positive value = crops. Near zero = mangrove, water, builtup.</td>
+      </tr>
+      <tr>
+        <td>RE_NDVI, RE_CHL</td>
+        <td>Mangrove vs. tree cover</td>
+        <td>Mangroves show a unique red-edge response due to salt stress and tidal inundation, distinguishing them from unstressed inland vegetation.</td>
+      </tr>
+      <tr>
+        <td>BSI</td>
+        <td>Mudflat vs. sparse vegetation</td>
+        <td>Bare Soil Index is strongly positive on exposed tidal flats, near zero or negative on any vegetation.</td>
+      </tr>
+      <tr>
+        <td>NDBI</td>
+        <td>Builtup false positives in forest</td>
+        <td>Positive for urban surfaces, negative for vegetation and water. Suppresses bright artefacts in the Sundarbans.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+
+<!-- 6. PIPELINE -->
+<section id="pipeline">
+  <h2>6. Technical pipeline</h2>
+  <p>The workflow is split into two scripts. Running them in one script causes timeout errors.</p>
+
+  <ol class="steps">
+    <li>
+      <div>
+        <strong>Script 1 — Build and export the composite</strong>
+        Compute four seasonal Sentinel-2 composites. Mask clouds using QA60 + SCL bands. Compute all spectral indices and temporal statistics. Add SAR bands from Sentinel-1 GRD. Stack everything into a single multi-band image and export to a named GEE Asset. Run this once. It takes 10–30 minutes depending on the size of the area.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Draw training polygons</strong>
+        Load the composite asset. Add visualization layers — NDWI, MVI, NDWI_STD, SAR VH. Use the correct layer for each class (MVI for mangrove, NDWI dry for aquaculture, etc.). Draw 5–10 polygons per class. Stay in the interior of patches, at least 20–30 m from edges. Aim for geographic spread — don't put all polygons in one part of the delta.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Script 2 — Train and classify</strong>
+        Load the asset. Sample 200 pixels per class using <code>stratifiedSample()</code>. Split 70/30 train/test. Train RF (100 trees) and GTB (100 trees). Classify with both.
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Ensemble and post-classification rules</strong>
+        Combine RF and GTB: agree → use that class; disagree → use RF. Apply geographic constraint rules (see section 4).
+      </div>
+    </li>
+    <li>
+      <div>
+        <strong>Accuracy and export</strong>
+        Compute confusion matrices, overall accuracy, and kappa for RF and GTB separately on the 30% test set. Export the final map at 20m resolution in EPSG:32645 (UTM Zone 45N).
+      </div>
+    </li>
+  </ol>
+
+  <h3>Post-classification rule code (GEE JavaScript)</h3>
+  <pre>
+// Rule A: Mangrove outside tidal zone → Tree Cover
+var lulcFinal = ensemble_map
+  .where(ensemble_map.eq(1).and(mangroveZone.not()), 2)
+
+// Rule B: Tree Cover + high MVI inside tidal zone → Mangrove
+  .where(lulcFinal.eq(2).and(mangroveZone).and(mvi.gt(3.0)), 1)
+
+// Rule C: Aquaculture with low NDWI mean → Cropland
+  .where(lulcFinal.eq(5).and(NDWI_MEAN.lt(0.05)), 3)
+
+// Rule D: River with high NDVI → Cropland
+  .where(lulcFinal.eq(6).and(ndvi.gt(0.2)), 3);
+  </pre>
+
+  <div class="note">
+    <strong>On timeouts:</strong> Every <code>print()</code> in a GEE script is a separate API call. 15 print statements plus a full composite recomputation per run causes rate limiting and timeouts. Keep prints to accuracy metrics only. Export the composite before iterating on models.
+  </div>
+</section>
+
+
+<!-- 7. TRAINING DATA -->
+<section id="training">
+  <h2>7. Building the training dataset</h2>
+  <p>The single biggest source of error in early versions was the training data, not the algorithm. These are the rules we ended up with.</p>
+
+  <h3>Polygon rules</h3>
+  <pre>
+Rule 1: Draw INSIDE patches, 20-30m from any edge
+        Edge pixels are mixed pixels — bad for training
+
+Rule 2: Use the right visualization layer for each class
+        Mangrove    → MVI layer
+        Aquaculture → NDWI dry layer
+        Cropland    → NDVI Seasonality layer
+        River       → MNDWI layer
+
+Rule 3: Use stratifiedSample, not polygon count
+        numPoints: 200 per class regardless of polygon size
+
+Rule 4: Spread geographically
+        Cover both the West Bengal and Bangladesh coast
+        Don't cluster all polygons in one part of the delta
+
+// Sample size reference
+// 100m × 100m polygon at 20m resolution = ~25 pixels
+// 200m × 200m polygon at 20m resolution = ~100 pixels
+// 8-10 large polygons per class is enough
+  </pre>
+
+  <h3>Why stratified sampling matters</h3>
+  <p>If you sample directly from polygons, larger polygons contribute more pixels. Classes with big polygons (cropland, river) dominate training. Classes with small polygons (mangrove patches, aquaculture ponds) are underrepresented. <code>stratifiedSample(numPoints: 200)</code> forces each class to contribute exactly 200 points regardless of polygon size, which is what you actually want.</p>
+</section>
+
+
+<!-- 8. LESSONS -->
+<section id="lessons">
+  <h2>8. Summary of lessons</h2>
+
+  <p>If you're doing something similar and read nothing else, read this.</p>
+
+  <ol>
+    <li>
+      <strong>Features matter more than the algorithm.</strong> Switching classifiers moved accuracy by 2–5 points. Adding the right spectral index moved it by 15–20. Spend time on features, not on trying different classifiers.
+    </li>
+    <li>
+      <strong>Clean training data beats more training data.</strong> 2,000 noisy polygons performed worse than 300 carefully placed ones. Label quality is the most leveraged place to spend time.
+    </li>
+    <li>
+      <strong>Single-date imagery cannot separate temporal classes.</strong> Aquaculture and cropland cannot be reliably separated without multi-season data. If you can only use one image, you will get this class pair wrong.
+    </li>
+    <li>
+      <strong>Export the composite to an asset before iterating.</strong> This was the single biggest productivity improvement in the project. Every iteration that recomputes the composite wastes 10–30 minutes. Export once, load from asset, iterate in seconds.
+    </li>
+    <li>
+      <strong>Overall accuracy is a misleading metric.</strong> Always look at per-class precision, recall, and the confusion matrix. A high overall accuracy can coexist with a completely wrong mangrove map.
+    </li>
+    <li>
+      <strong>Post-classification rules are not cheating.</strong> Geographic constraints that a pixel classifier cannot learn — like "mangroves only exist in tidal zones" — should be enforced with rule-based corrections after classification. This is standard practice, not a workaround.
+    </li>
+  </ol>
+</section>
+
+
+<footer>
+  GBM Delta LULC Mapping — 2024–2025 &nbsp;·&nbsp;
+  Sentinel-2 Harmonized &nbsp;·&nbsp; Sentinel-1 SAR &nbsp;·&nbsp; Google Earth Engine
+  <br><br>
+  <a href="https://code.earthengine.google.com" target="_blank">Google Earth Engine</a> &nbsp;·&nbsp;
+  <a href="https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED" target="_blank">S2 Dataset</a> &nbsp;·&nbsp;
+  <a href="https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S1_GRD" target="_blank">S1 Dataset</a>
+</footer>
+
+</body>
+</html>
